@@ -27,12 +27,18 @@ type LoginUser struct {
 	Roles     []string `json:"roles"`
 }
 
+// CodeSuccess is ResponseMessage.Code of a successful response.
+const CodeSuccess = 0
+const CodeFailed = 1
+
 // ResponseMessage is the standard response envelope returned by all API
 // endpoints. Code 0 indicates success; any other value indicates failure.
 type ResponseMessage struct {
 	Code    int    `json:"code"`              // 0: success; others: failed
 	Message string `json:"message,omitempty"` // omit in success response
 	Data    any    `json:"data,omitempty"`    // omit in failed response
+	// ErrorCode is the safeerror.Code of a failed response; omitted on success.
+	ErrorCode string `json:"errorCode,omitempty"`
 }
 
 // DataListResp is the standard paginated list response envelope.

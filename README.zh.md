@@ -71,6 +71,7 @@ go test ./... -cover -timeout 60s
 | 基础 | [`file`](#file--上传策略检查) | `.../common-library-golang/file` | 上传策略检查（类型、大小上限、文件名）、安全的文件下载、二进制文件判断 |
 | 基础 | [`encrypt`](#encrypt--密码哈希) | `.../common-library-golang/encrypt` | PBKDF2-HMAC-SHA256 密码哈希 |
 | 基础 | [`email`](#email--邮件发送) | `.../common-library-golang/email` | 通过 SMTP 发送邮件（go-mail），检查邮件地址格式 |
+| 基础 | [`safeerror`](#safeerror--安全的错误响应) | `.../common-library-golang/safeerror` | 错误同时携带给用户看的安全提示和只写日志的内部原因；把任意错误转换为安全的 API 响应 |
 | Bootstrap | [`bootstrap`](#bootstrap--应用生命周期编排器) | `.../common-library-golang/bootstrap` | 顺序 Init + LIFO Close 编排器；第 1 次 `Add()` = env，第 2 次 `Add()` = log（约定） |
 | Bootstrap | [`env/component`](#bootstrap-组件包) | `.../common-library-golang/env/component` | `env` 包的 `IComponent` 适配器 |
 | Bootstrap | [`log/component`](#bootstrap-组件包) | `.../common-library-golang/log/component` | `log` 包的 `IComponent` 适配器 |
@@ -114,7 +115,7 @@ go test ./... -cover -timeout 60s
 | 网络 | [`network`](#network--网络工具) | `.../common-library-golang/network` | 网络工具辅助函数 |
 | 网络 | [`auth`](#auth--casbin-rbac-鉴权) | `.../common-library-golang/auth` | 面向 Gin 的 Casbin RBAC 鉴权中间件 |
 | 网络 | [`token`](#token--jwt-认证) | `.../common-library-golang/token` | JWT 访问/刷新令牌的创建、解析及 Gin 中间件 |
-| 网络 | [`gin`](#gin--gin-引擎工厂) | `.../common-library-golang/gin` | 带 slog 请求日志和 CORS 支持的 Gin 引擎工厂 |
+| 网络 | [`gin`](#gin--gin-引擎工厂) | `.../common-library-golang/gin` | 带 slog 请求日志和 CORS 支持的 Gin 引擎工厂；`Respond` 输出安全的错误响应，`Bind`/`Validate` 校验请求参数 |
 | 网络 | [`gin/pprof`](#ginpprof--性能分析端点) | `.../common-library-golang/gin/pprof` | 面向 Gin 的可选 pprof 性能分析端点（需显式启用） |
 | 网络 | [`gin/download`](#gindownload--文件下载路由) | `.../common-library-golang/gin/download` | 基于 `file.ServeAttachment` 的 Gin 文件下载路由（限制在根目录内，不列出目录） |
 | 网络 | [`cdn`](#cdn--cdn-缓存清除) | `.../common-library-golang/cdn` | 按 URL 清除 CDN 缓存（Cloudflare，或不清除） |
@@ -954,6 +955,117 @@ ok := email.IsEmail("user@example.com") // address syntax check
 `email/component` 读取 `email.host`、`email.port`、`email.username`、`email.password`、`email.from.address`（必填）和 `email.from.name`（可选）。缺少配置值、端口不是 1～65535 的数字，或 `email.from.address` 不是合法地址时，Init 失败。
 
 参见[完整示例](https://pkg.go.dev/github.com/phcp-tech/common-library-golang/email#pkg-examples)。
+
+---
+
+## safeerror — 安全的错误响应
+
+把客户端可以看到的提示和只能写进日志的内部原因分开。`*SafeError` 同时携带两者：
+
+| 字段 | 是否发给客户端 | 用途 |
+|------|----------------|------|
+| `Code` | 是，作为 `errorCode` | 固定枚举，对应一个 HTTP 状态码 |
+| `UserMsg` | 是，作为 `message` | 安全的英文提示；为空时使用 Code 的默认提示 |
+| `Internal` | **否** | 供日志使用的原始错误；用 `fmt.Errorf("get article %d: %w", id, err)` 补充上下文 |
+
+两条规则保证默认安全：
+
+- `Error()` 只返回 `UserMsg`，`err.Error()` 不会泄露 `Internal`。
+- 没有 `Unwrap()`（不透明包装）：`errors.Is`/`errors.As` 无法访问 `Internal`。
+  `errors.Is(err, safeerror.ErrNotFound)` 仍然可用，因为 `SafeError.Is` 按 `Code`
+  匹配，经过 `fmt.Errorf("%w")` 包装后也能匹配。
+
+| `Code` | HTTP | 默认提示 | 构造函数 |
+|--------|------|----------|----------|
+| `VALIDATION` | 400 | invalid request | `Validation(msg, err)` |
+| `UNAUTHORIZED` | 401 | authentication required | `Unauthorized(msg, err)` |
+| `FORBIDDEN` | 403 | permission denied | `Forbidden(msg, err)` |
+| `NOT_FOUND` | 404 | record not found | `NotFound(msg, err)` |
+| `CONFLICT` | 409 | request conflicts with the current state | `Conflict(msg, err)` |
+| `VERSION_CONFLICT` | 409 | content has been modified | `VersionConflict(msg, err)` |
+| `QUOTA_EXCEEDED` | 429 | quota exceeded, please retry later | `QuotaExceeded(msg, err)` |
+| `CANCELED` | 499 | request canceled | `Canceled(err)` |
+| `DATABASE` | 500 | database error, please retry later | `Database(err)` |
+| `INTERNAL` | 500 | internal server error | `Internal(err)` |
+| `EXTERNAL` | 502 | dependent service unavailable, please retry later | `External(err)` |
+| `LLM` | 502 | AI assistant is temporarily unavailable, please retry later | `LLM(err)` |
+| `TIMEOUT` | 504 | request timed out, please retry later | `Timeout(err)` |
+
+构造函数只有两种形式，另有 `New(code, msg, err)` 可构造任意 Code：
+
+- 客户端错误用 `(msg, err)`：`msg` 必须可以安全地展示（为空时使用默认提示），
+  `err` 是底层原因，业务规则错误传 `nil`。
+- 服务端错误用 `(err)`：客户端总是看到默认提示。
+
+模块自己的业务错误定义在模块内，不加进本包：
+
+```go
+var errUploadQuota = safeerror.QuotaExceeded("too many upload URLs in 24 hours", nil)
+```
+
+只有出现客户端需要不同处理的新类别时，才新增 `Code`，并且只能加在本包中：
+`Classify` 把本包未定义的 `Code` 报告为 `INTERNAL`（500），原来的 Code 保留在日志行中。
+
+各层的用法：
+
+| 层 | 做法 |
+|----|------|
+| dao | 返回原始错误。需要时用 `fmt.Errorf("...: %w", err)` 补充上下文，不做转换 |
+| service | 原样上传 dao 的错误；自己的业务错误用构造函数构造 |
+| adapter | 所有错误响应都通过 `gin.Respond` 输出；请求参数用 `gin.Bind`/`gin.Validate` |
+
+```go
+import "github.com/phcp-tech/common-library-golang/safeerror"
+
+// dao: return the raw error; Classify maps it (sql.ErrNoRows -> NOT_FOUND).
+return tx.GetContext(ctx, &art, query, id)
+
+// service: business errors; the message must be safe to show.
+return safeerror.Conflict("cannot delete product: it still has active features", nil)
+return safeerror.Forbidden("can't update others article", nil)
+return safeerror.Validation("article content more than 65536 bytes", nil)
+
+// service: a specific message for a dao error, keeping the cause for the log
+if errors.Is(err, sql.ErrNoRows) {
+    return safeerror.NotFound("article not found", err)
+}
+
+// branch on the kind, never on err.Error()
+if errors.Is(err, safeerror.ErrConflict) { ... }
+
+// adapter (gin): code, message and errorCode to the client, detail to the log
+libgin.Respond(c, err)
+// {"code":409,"message":"cannot delete product: it still has active features","errorCode":"CONFLICT"}
+```
+
+`Classify(err)` 是把任意错误转换为 `*dto.ResponseMessage` 和日志行的唯一位置；
+`gin.Respond` 和其他入口（SSE、MCP 工具）都只是包装它。原始错误得到对应的 Code 和默认提示：
+
+| 原始错误 | Code |
+|----------|------|
+| `context.Canceled` / `context.DeadlineExceeded` | `CANCELED` / `TIMEOUT` |
+| `sql.ErrNoRows` | `NOT_FOUND` |
+| SQLSTATE `23505`（唯一约束冲突）、`55P03`（锁超时） | `CONFLICT` |
+| 其他带 `SQLState()` 的错误（pgx）、`sql.ErrConnDone`、`sql.ErrTxDone` | `DATABASE` |
+| `*url.Error`、`net.Error` | `EXTERNAL` |
+| 其余 | `INTERNAL` |
+
+`Report(ctx, err, attrs...)` 是 HTTP 错误响应中与框架无关的部分：调用 `Classify`，
+记录一条 `request failed` 日志（`attrs` 加上 `status`、`code`、`detail`；5xx 记 error
+级别，其他状态码包括 499 记 warn 级别），然后返回响应。Web 框架适配函数只负责补充请求
+字段并写出响应；`gin.Respond` 是 gin 的适配函数。其他框架（echo、chi）的适配函数约十行。
+
+注意：
+
+- 不要包装 `context.Canceled`/`context.DeadlineExceeded`，原样返回，调用方才能识别
+  请求已取消。`Classify` 也会检查 `Internal` 中的这两种错误。
+- `dto.ResponseMessage.ErrorCode`（`errorCode`，成功时省略）携带 `Code`；`Code`
+  仍是 HTTP 状态码，所以判断 `code === 0` 的客户端不受影响。
+- `LogString()` 包含 `Internal`，其中可能有用户数据（如唯一约束冲突的键值），这类日志只能内部使用。
+- 哨兵值（`ErrNotFound`、`ErrConflict` 等）只用于 `errors.Is`；返回的错误要用构造函数构造。
+- 本包取代已删除的 `errors` 包。迁移时 `errors.API_CODE_SUCCESS` 改为 `dto.CodeSuccess`，`errors.ErrorXxx` 和 `err.Error()` 字符串比较改为构造函数和 `errors.Is`。
+
+参见[完整示例](https://pkg.go.dev/github.com/phcp-tech/common-library-golang/safeerror#pkg-examples)。
 
 ---
 
@@ -1859,6 +1971,32 @@ router := libgin.InitGin([]string{
     "https://app.example.com",   // exact
     "https://*.example.com",     // wildcard: root + any single subdomain
 })
+```
+
+`Respond(c, err)` 通过 [`safeerror.Report`](#safeerror--安全的错误响应) 把 `err`
+输出为安全的 JSON 错误响应，并中止请求。客户端得到状态码、安全提示和 `errorCode`。日志记录包含 `request_id`（与 slog-gin
+中间件设置的响应头 `X-Request-Id` 相同）、已登录时的 `user_id`、`method`、`path`、
+`status`、`code` 和 `detail`（内部原因）。5xx 记 error 级别，4xx（包括 499）记 warn 级别。
+
+adapter 的所有错误响应都通过 `Respond` 输出：包括 service 层返回的错误（原样传入），
+以及 adapter 自己发现的错误，如绑定或参数校验失败（用 `safeerror.Validation` 构造）。
+这些错误只在这里记录日志：dao 和 service 只记录自己处理掉、不往上返回的错误。
+
+```go
+if err != nil {
+    libgin.Respond(c, err)
+    return
+}
+```
+
+`Bind(c, &req)` 读取 JSON 请求体，并检查 `binding` 和 `validate` 标签；`Validate(c, &req)`
+只检查 `validate` 标签（如 handler 自己填充的查询参数）。失败时两者都通过 `Respond` 输出
+`VALIDATION` 响应并返回 false。`Bind` 会缓存请求体，之后 `c.ShouldBindBodyWith` 还能再读。
+
+```go
+if !libgin.Bind(c, &req) {
+    return
+}
 ```
 
 参见[完整示例](https://pkg.go.dev/github.com/phcp-tech/common-library-golang/gin#pkg-examples)。

@@ -17,14 +17,19 @@ package gin_test
 
 import (
 	"bytes"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	libgin "github.com/phcp-tech/common-library-golang/gin"
+	"github.com/phcp-tech/common-library-golang/safeerror"
 	slogGin "github.com/samber/slog-gin"
 )
 
@@ -106,4 +111,116 @@ func ExampleInitGin_filters() {
 	// false
 	// false
 	// true
+}
+
+// ExampleRespond shows the one exit for error responses in a handler. The
+// client gets only the status, the safe message and errorCode; the log record
+// also keeps the internal cause.
+func ExampleRespond() {
+	var buf bytes.Buffer
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
+
+	router := gin.New()
+	router.GET("/articles/:id", func(c *gin.Context) {
+		// stands for a service call that failed on the database
+		err := safeerror.Database(errors.New(`pq: relation "article" does not exist`))
+		libgin.Respond(c, err)
+	})
+	router.DELETE("/articles/:id", func(c *gin.Context) {
+		// stands for a business rule checked by the service
+		libgin.Respond(c, safeerror.Conflict("article status does not equal PUBLISHED", nil))
+	})
+
+	for _, method := range []string{http.MethodGet, http.MethodDelete} {
+		buf.Reset()
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest(method, "/articles/7", nil))
+		fmt.Println(w.Code, w.Body.String())
+
+		var rec map[string]any
+		_ = json.Unmarshal(buf.Bytes(), &rec)
+		fmt.Println(rec["level"], rec["code"], rec["detail"])
+	}
+	// Output:
+	// 500 {"code":500,"message":"database error, please retry later","errorCode":"DATABASE"}
+	// ERROR DATABASE code=DATABASE msg="database error, please retry later" internal=pq: relation "article" does not exist
+	// 409 {"code":409,"message":"article status does not equal PUBLISHED","errorCode":"CONFLICT"}
+	// WARN CONFLICT code=CONFLICT msg="article status does not equal PUBLISHED" internal=<nil>
+}
+
+// publishReq is a request body: "binding" tags are checked by gin, "validate"
+// tags by the validator package.
+type publishReq struct {
+	Id    int64  `json:"id" binding:"required"`
+	Title string `json:"title" validate:"max=10"`
+}
+
+// ExampleBind shows how a handler reads and checks a JSON body in one call.
+// On failure Bind has already written a VALIDATION response.
+func ExampleBind() {
+	slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+	router := gin.New()
+	router.POST("/publish", func(c *gin.Context) {
+		var req publishReq
+		if !libgin.Bind(c, &req) {
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"id": req.Id})
+	})
+
+	for _, body := range []string{
+		`{"id":7,"title":"hello"}`,          // valid
+		`{"title":"hello"}`,                 // binding tag: id is required
+		`{"id":7,"title":"a long title!!"}`, // validate tag: title too long
+	} {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/publish", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		router.ServeHTTP(w, req)
+
+		var resp map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(), &resp)
+		fmt.Println(w.Code, resp["errorCode"])
+	}
+	// Output:
+	// 200 <nil>
+	// 400 VALIDATION
+	// 400 VALIDATION
+}
+
+// listParams holds query parameters the handler fills in itself.
+type listParams struct {
+	Page int    `validate:"min=1"`
+	Sort string `validate:"omitempty,oneof=title createdAt"`
+}
+
+// ExampleValidate shows how to check values that do not come from a JSON
+// body, e.g. query parameters.
+func ExampleValidate() {
+	slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+	router := gin.New()
+	router.GET("/articles", func(c *gin.Context) {
+		var p listParams
+		p.Page, _ = strconv.Atoi(c.DefaultQuery("page", "1"))
+		p.Sort = c.Query("sort")
+		if !libgin.Validate(c, &p) {
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"page": p.Page})
+	})
+
+	for _, query := range []string{"?page=2&sort=title", "?page=0", "?sort=views"} {
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/articles"+query, nil))
+
+		var resp map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(), &resp)
+		fmt.Println(w.Code, resp["errorCode"])
+	}
+	// Output:
+	// 200 <nil>
+	// 400 VALIDATION
+	// 400 VALIDATION
 }
