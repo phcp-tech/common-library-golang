@@ -71,6 +71,7 @@ go test ./... -cover -timeout 60s
 | Basic | [`file`](#file--upload-policy-checks) | `.../common-library-golang/file` | Upload policy checks (content types, size limit, file name), safe file download, binary file detection |
 | Basic | [`encrypt`](#encrypt--password-hashing) | `.../common-library-golang/encrypt` | PBKDF2-HMAC-SHA256 password hashing |
 | Basic | [`email`](#email--email-sending) | `.../common-library-golang/email` | SMTP email sending (go-mail) and email address check |
+| Basic | [`safeerror`](#safeerror--safe-error-responses) | `.../common-library-golang/safeerror` | Errors with a user-safe message and a log-only internal cause; maps any error to a safe API response |
 | Bootstrap | [`bootstrap`](#bootstrap--application-lifecycle-orchestrator) | `.../common-library-golang/bootstrap` | Sequential Init + LIFO Close orchestrator; 1st `Add()` = env, 2nd `Add()` = log (convention) |
 | Bootstrap | [`env/component`](#bootstrap-component-packages) | `.../common-library-golang/env/component` | `IComponent` adapter for the `env` package |
 | Bootstrap | [`log/component`](#bootstrap-component-packages) | `.../common-library-golang/log/component` | `IComponent` adapter for the `log` package |
@@ -114,7 +115,7 @@ go test ./... -cover -timeout 60s
 | Network | [`network`](#network--network-utilities) | `.../common-library-golang/network` | Network utilities helpers |
 | Network | [`auth`](#auth--casbin-rbac-authorisation) | `.../common-library-golang/auth` | Casbin RBAC authorisation middleware for Gin |
 | Network | [`token`](#token--jwt-authentication) | `.../common-library-golang/token` | JWT access/refresh token creation, parsing, and Gin middleware |
-| Network | [`gin`](#gin--gin-engine-factory) | `.../common-library-golang/gin` | Gin engine factory with slog request logging and CORS |
+| Network | [`gin`](#gin--gin-engine-factory) | `.../common-library-golang/gin` | Gin engine factory with slog request logging and CORS; `Respond` writes safe error responses, `Bind`/`Validate` check request input |
 | Network | [`gin/pprof`](#ginpprof--profiling-endpoints) | `.../common-library-golang/gin/pprof` | Optional pprof profiling endpoints for Gin (explicit opt-in) |
 | Network | [`gin/download`](#gindownload--file-download-route) | `.../common-library-golang/gin/download` | Gin file download route over `file.ServeAttachment` (root-confined, no directory listing) |
 | Network | [`cdn`](#cdn--cdn-cache-purge) | `.../common-library-golang/cdn` | CDN cache purge by URL (Cloudflare, or none) |
@@ -977,6 +978,127 @@ ok := email.IsEmail("user@example.com") // address syntax check
 port that is not a number in 1–65535, or an invalid `email.from.address` fails Init.
 
 See [full examples](https://pkg.go.dev/github.com/phcp-tech/common-library-golang/email#pkg-examples).
+
+---
+
+## safeerror — Safe Error Responses
+
+Keeps the message a client may see apart from the internal cause that only
+logs may see. A `*SafeError` carries both:
+
+| Field | Sent to the client | Use |
+|-------|--------------------|-----|
+| `Code` | yes, as `errorCode` | Fixed enum, maps to one HTTP status |
+| `UserMsg` | yes, as `message` | Safe English message; empty uses the code's default |
+| `Internal` | **no** | Raw cause for logs; add context with `fmt.Errorf("get article %d: %w", id, err)` |
+
+Two rules make it safe by default:
+
+- `Error()` returns only `UserMsg`, so `err.Error()` can never leak `Internal`.
+- There is no `Unwrap()` (opaque wrapping): `errors.Is`/`errors.As` cannot reach
+  `Internal`. `errors.Is(err, safeerror.ErrNotFound)` still works, because
+  `SafeError.Is` matches by `Code`, also through `fmt.Errorf("%w")` wrapping.
+
+| `Code` | HTTP | Default message | Constructor |
+|--------|------|-----------------|-------------|
+| `VALIDATION` | 400 | invalid request | `Validation(msg, err)` |
+| `UNAUTHORIZED` | 401 | authentication required | `Unauthorized(msg, err)` |
+| `FORBIDDEN` | 403 | permission denied | `Forbidden(msg, err)` |
+| `NOT_FOUND` | 404 | record not found | `NotFound(msg, err)` |
+| `CONFLICT` | 409 | request conflicts with the current state | `Conflict(msg, err)` |
+| `VERSION_CONFLICT` | 409 | content has been modified | `VersionConflict(msg, err)` |
+| `QUOTA_EXCEEDED` | 429 | quota exceeded, please retry later | `QuotaExceeded(msg, err)` |
+| `CANCELED` | 499 | request canceled | `Canceled(err)` |
+| `DATABASE` | 500 | database error, please retry later | `Database(err)` |
+| `INTERNAL` | 500 | internal server error | `Internal(err)` |
+| `EXTERNAL` | 502 | dependent service unavailable, please retry later | `External(err)` |
+| `LLM` | 502 | AI assistant is temporarily unavailable, please retry later | `LLM(err)` |
+| `TIMEOUT` | 504 | request timed out, please retry later | `Timeout(err)` |
+
+Two constructor forms, and `New(code, msg, err)` for any code:
+
+- Client errors take `(msg, err)`: `msg` must be safe to show (empty uses the
+  default), `err` is the cause or `nil` for a business rule.
+- Server errors take `(err)`: the client always sees the default message.
+
+A module's own business errors belong in the module, not in this package:
+
+```go
+var errUploadQuota = safeerror.QuotaExceeded("too many upload URLs in 24 hours", nil)
+```
+
+Add a new `Code` only for a new kind that clients must handle differently,
+and only in this package: `Classify` reports a `Code` not defined here as
+`INTERNAL` (500) and keeps the original code in the log line.
+
+Layer usage:
+
+| Layer | Does |
+|-------|------|
+| dao | Returns raw errors. Add context with `fmt.Errorf("...: %w", err)` when useful. No translation |
+| service | Passes dao errors up unchanged; builds its own business errors with the constructors |
+| adapter | Sends every error response through `gin.Respond`; `gin.Bind`/`gin.Validate` for request input |
+
+```go
+import "github.com/phcp-tech/common-library-golang/safeerror"
+
+// dao: return the raw error; Classify maps it (sql.ErrNoRows -> NOT_FOUND).
+return tx.GetContext(ctx, &art, query, id)
+
+// service: business errors; the message must be safe to show.
+return safeerror.Conflict("cannot delete product: it still has active features", nil)
+return safeerror.Forbidden("can't update others article", nil)
+return safeerror.Validation("article content more than 65536 bytes", nil)
+
+// service: a specific message for a dao error, keeping the cause for the log
+if errors.Is(err, sql.ErrNoRows) {
+    return safeerror.NotFound("article not found", err)
+}
+
+// branch on the kind, never on err.Error()
+if errors.Is(err, safeerror.ErrConflict) { ... }
+
+// adapter (gin): code, message and errorCode to the client, detail to the log
+libgin.Respond(c, err)
+// {"code":409,"message":"cannot delete product: it still has active features","errorCode":"CONFLICT"}
+```
+
+`Classify(err)` is the single place that turns any error into a
+`*dto.ResponseMessage` plus a log line; `gin.Respond` and other entry points
+(SSE, MCP tools) wrap it. A raw error gets a code and the default message:
+
+| Raw error | Code |
+|-----------|------|
+| `context.Canceled` / `context.DeadlineExceeded` | `CANCELED` / `TIMEOUT` |
+| `sql.ErrNoRows` | `NOT_FOUND` |
+| SQLSTATE `23505` (unique violation), `55P03` (lock timeout) | `CONFLICT` |
+| any other error with `SQLState()` (pgx), `sql.ErrConnDone`, `sql.ErrTxDone` | `DATABASE` |
+| `*url.Error`, `net.Error` | `EXTERNAL` |
+| anything else | `INTERNAL` |
+
+`Report(ctx, err, attrs...)` is the framework-independent part of an HTTP error
+response: it calls `Classify`, logs one `request failed` record (`attrs` plus
+`status`, `code`, `detail`; a 5xx at error level, any other status, including
+499, at warn level) and returns the response. A web framework adapter adds its
+request attrs and writes the response; `gin.Respond` is the gin one. An adapter
+for another framework (echo, chi) takes about ten lines.
+
+Notes:
+
+- Do not wrap `context.Canceled`/`context.DeadlineExceeded`: return them
+  unchanged so callers can still detect a canceled request. `Classify` also
+  checks `Internal` for them.
+- `dto.ResponseMessage.ErrorCode` (`errorCode`, omitted on success) carries the
+  `Code`; `Code` keeps the HTTP status, so clients checking `code === 0` still work.
+- `LogString()` includes `Internal`, which may hold user data (e.g. the key of a
+  unique violation). Keep such logs internal.
+- The sentinels (`ErrNotFound`, `ErrConflict`, …) are for `errors.Is` only; return
+  errors made by the constructors.
+- This package replaces the removed `errors` package. Migrate `errors.API_CODE_SUCCESS`
+  to `dto.CodeSuccess`, and the `errors.ErrorXxx` values plus `err.Error()`
+  string comparisons to the constructors and `errors.Is`.
+
+See [full examples](https://pkg.go.dev/github.com/phcp-tech/common-library-golang/safeerror#pkg-examples).
 
 ---
 
@@ -1894,6 +2016,39 @@ router := libgin.InitGin([]string{
     "https://app.example.com",   // exact
     "https://*.example.com",     // wildcard: root + any single subdomain
 })
+```
+
+`Respond(c, err)` writes `err` as a safe JSON error response through
+[`safeerror.Report`](#safeerror--safe-error-responses) and aborts the request.
+The client gets the status, the safe message and `errorCode`. The log record has
+`request_id` (the same as the `X-Request-Id` response header of the slog-gin
+middleware), `user_id` when authenticated, `method`, `path`, `status`, `code` and
+`detail` (the internal cause). A 5xx is logged at error level, any 4xx (including
+499) at warn level.
+
+Every error response of the adapter goes through `Respond`: errors returned by
+the service layer (passed unchanged) and the adapter's own errors such as bind or
+validation failures (built with `safeerror.Validation`). It is the one place
+these errors are logged: dao and service code log only the errors they handle
+and do not return.
+
+```go
+if err != nil {
+    libgin.Respond(c, err)
+    return
+}
+```
+
+`Bind(c, &req)` reads the JSON body and checks its `binding` and `validate` tags;
+`Validate(c, &req)` checks only the `validate` tags (e.g. query parameters the
+handler filled in). On failure both write a `VALIDATION` response through
+`Respond` and return false. `Bind` caches the body, so `c.ShouldBindBodyWith` can
+read it again.
+
+```go
+if !libgin.Bind(c, &req) {
+    return
+}
 ```
 
 See [full examples](https://pkg.go.dev/github.com/phcp-tech/common-library-golang/gin#pkg-examples).
