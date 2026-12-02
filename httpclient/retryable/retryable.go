@@ -72,13 +72,13 @@ type slogWrapper struct {
 }
 
 // Error implements retryablehttp.LeveledLogger.
-func (w *slogWrapper) Error(msg string, args ...interface{}) { w.logger.Error(msg, args...) }
+func (w *slogWrapper) Error(msg string, args ...any) { w.logger.Error(msg, args...) }
 
 // Warn implements retryablehttp.LeveledLogger.
-func (w *slogWrapper) Warn(msg string, args ...interface{}) { w.logger.Warn(msg, args...) }
+func (w *slogWrapper) Warn(msg string, args ...any) { w.logger.Warn(msg, args...) }
 
 // Info implements retryablehttp.LeveledLogger.
-func (w *slogWrapper) Info(msg string, args ...interface{}) { w.logger.Info(msg, args...) }
+func (w *slogWrapper) Info(msg string, args ...any) { w.logger.Info(msg, args...) }
 
 // Debug implements retryablehttp.LeveledLogger.
-func (w *slogWrapper) Debug(msg string, args ...interface{}) { w.logger.Debug(msg, args...) }
+func (w *slogWrapper) Debug(msg string, args ...any) { w.logger.Debug(msg, args...) }

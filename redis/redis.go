@@ -69,7 +69,7 @@ func NewRedisClient(conf *Config) *RedisClient {
 }
 
 // Set returns "OK" on success, or an error if the operation fails
-func (c *RedisClient) Set(ctx context.Context, key string, value interface{}, expiration time.Duration) (result string, err error) {
+func (c *RedisClient) Set(ctx context.Context, key string, value any, expiration time.Duration) (result string, err error) {
 	// Rely on go-redis built-in timeouts (WriteTimeout: 3s, ReadTimeout: 3s)
 	return c.rds.Set(ctx, key, value, expiration).Result()
 }

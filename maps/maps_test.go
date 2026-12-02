@@ -151,7 +151,7 @@ func TestCMap_Range_AllEntries(t *testing.T) {
 
 func TestCMap_RangeEarlyStop(t *testing.T) {
 	m := NewCMap()
-	for i := int64(0); i < 10; i++ {
+	for i := range int64(10) {
 		m.Set(string(rune('a'+i)), i)
 	}
 
@@ -239,11 +239,11 @@ func TestCMap_ConcurrentSetGet(t *testing.T) {
 	const iterations = 100
 
 	var wg sync.WaitGroup
-	for g := 0; g < goroutines; g++ {
+	for g := range goroutines {
 		wg.Add(1)
 		go func(id int) {
 			defer wg.Done()
-			for i := 0; i < iterations; i++ {
+			for i := range iterations {
 				m.Set("key", int64(id*iterations+i))
 				m.Get("key")
 			}
@@ -367,7 +367,7 @@ func TestCMapGen_Range(t *testing.T) {
 
 func TestCMapGen_RangeEarlyStop(t *testing.T) {
 	m := NewCMapGen[string, int64]()
-	for i := int64(0); i < 10; i++ {
+	for i := range int64(10) {
 		m.Set(string(rune('a'+i)), i)
 	}
 	count := 0
@@ -826,11 +826,11 @@ func TestCMapGen_ConcurrentSetGet(t *testing.T) {
 	const keysPerG = 20
 
 	var wg sync.WaitGroup
-	for g := 0; g < goroutines; g++ {
+	for g := range goroutines {
 		wg.Add(1)
 		go func(id int) {
 			defer wg.Done()
-			for i := 0; i < keysPerG; i++ {
+			for i := range keysPerG {
 				key := id*keysPerG + i
 				m.Set(key, int64(key))
 				v, ok := m.Get(key)

@@ -35,7 +35,7 @@ func BenchmarkCMap_Get(b *testing.B) {
 	m := NewCMap()
 	m.Set("key", 42)
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		m.Get("key")
 	}
 }
@@ -88,7 +88,7 @@ func BenchmarkCMapGen_Get(b *testing.B) {
 	m := NewCMapGen[string, int64]()
 	m.Set("key", 42)
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		m.Get("key")
 	}
 }
@@ -209,7 +209,7 @@ func BenchmarkSyncMap_Get(b *testing.B) {
 	var m sync.Map
 	m.Store("key", int64(42))
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		m.Load("key")
 	}
 }

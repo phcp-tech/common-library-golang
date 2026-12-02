@@ -19,8 +19,6 @@ import (
 	"strconv"
 	"sync/atomic"
 	"time"
-
-	"github.com/pkg/errors"
 )
 
 // TIME_FORMAT is the standard datetime layout used throughout this package ("2006-01-02 15:04:05").
@@ -65,7 +63,7 @@ func LocalToUTC(localtime time.Time, timezone string) (time.Time, error) {
 	if utctime, err := time.ParseInLocation(TIME_FORMAT, localtime.Format(TIME_FORMAT), location); err == nil {
 		return utctime.UTC(), nil
 	} else {
-		return localtime, errors.Wrap(err, "LocalToUTC error")
+		return localtime, fmt.Errorf("LocalToUTC error: %w", err)
 	}
 }
 
@@ -77,7 +75,7 @@ func UTCToLocalString(utctime string, timezone string) (string, error) {
 	if localtime, err := time.Parse(TIME_FORMAT, utime.In(location).Format(TIME_FORMAT)); err == nil {
 		return localtime.Format(TIME_FORMAT), nil
 	} else {
-		return utctime, errors.Wrap(err, "UTCToLocalString error")
+		return utctime, fmt.Errorf("UTCToLocalString error: %w", err)
 	}
 }
 
@@ -88,7 +86,7 @@ func LocalToUTCString(localtime string, timezone string) (string, error) {
 	if utctime, err := time.ParseInLocation(TIME_FORMAT, localtime, location); err == nil {
 		return utctime.UTC().Format(TIME_FORMAT), nil
 	} else {
-		return localtime, errors.Wrap(err, "LocalToUTCString error")
+		return localtime, fmt.Errorf("LocalToUTCString error: %w", err)
 	}
 }
 
@@ -117,7 +115,7 @@ func getNewYorkLocation() (*time.Location, error) {
 	}
 	loc, err := time.LoadLocation("America/New_York")
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to load New York timezone")
+		return nil, fmt.Errorf("failed to load New York timezone: %w", err)
 	}
 	nyLocation.Store(loc)
 	return loc, nil

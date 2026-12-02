@@ -4,7 +4,7 @@ import "testing"
 
 func TestRandomInRange(t *testing.T) {
     min, max := 1, 5
-    for i := 0; i < 100; i++ {
+    for range 100 {
         v := Random(min, max)
         if v < min || v >= max {
             t.Fatalf("Random(%d,%d) = %d out of range", min, max, v)
@@ -14,7 +14,7 @@ func TestRandomInRange(t *testing.T) {
 
 func TestRandomNegativeRange(t *testing.T) {
     min, max := -5, 0
-    for i := 0; i < 50; i++ {
+    for range 50 {
         v := Random(min, max)
         if v < min || v >= max {
             t.Fatalf("Random(%d,%d) = %d out of range", min, max, v)
@@ -25,7 +25,7 @@ func TestRandomNegativeRange(t *testing.T) {
 func TestRandomSingleValueRange(t *testing.T) {
     // when max = min+1 the only valid result is min
     min, max := 10, 11
-    for i := 0; i < 10; i++ {
+    for range 10 {
         v := Random(min, max)
         if v != min {
             t.Fatalf("Random(%d,%d) = %d, want %d", min, max, v, min)

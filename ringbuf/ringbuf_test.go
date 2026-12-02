@@ -97,7 +97,7 @@ func TestSPSC_TryPop_Empty(t *testing.T) {
 
 func TestSPSC_TryPush_Full(t *testing.T) {
 	rb := newSPSC(4)
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		if !rb.TryPush(i) {
 			t.Fatalf("TryPush %d should succeed", i)
 		}
@@ -138,7 +138,7 @@ func TestSPSC_Length(t *testing.T) {
 		t.Fatalf("expected length 0, got %d", rb.Length())
 	}
 
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		rb.TryPush(i)
 	}
 	if rb.Length() != 5 {
@@ -148,10 +148,10 @@ func TestSPSC_Length(t *testing.T) {
 
 func TestSPSC_FIFO_Order(t *testing.T) {
 	rb := newSPSC(8)
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		rb.TryPush(i)
 	}
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		item, ok := rb.TryPop()
 		if !ok {
 			t.Fatalf("expected item at position %d", i)
@@ -248,7 +248,7 @@ func TestSPSC_WithProcessFunc(t *testing.T) {
 	})
 
 	const n = 5
-	for i := 0; i < n; i++ {
+	for i := range n {
 		rb.Push(i)
 	}
 	rb.Close()
@@ -266,9 +266,7 @@ func TestSPSC_Concurrent_SPSC(t *testing.T) {
 	var wg sync.WaitGroup
 
 	// Consumer
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		received := 0
 		for received < n {
 			if v, ok := rb.TryPop(); ok {
@@ -276,7 +274,7 @@ func TestSPSC_Concurrent_SPSC(t *testing.T) {
 				received++
 			}
 		}
-	}()
+	})
 
 	// Producer
 	for i := 1; i <= n; i++ {
@@ -335,7 +333,7 @@ func TestMPSC_TryPop_Empty(t *testing.T) {
 
 func TestMPSC_TryPush_Full(t *testing.T) {
 	rb := newMPSC(4)
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		if !rb.TryPush(i) {
 			t.Fatalf("TryPush %d should succeed", i)
 		}
@@ -352,7 +350,7 @@ func TestMPSC_IsEmpty_IsFull(t *testing.T) {
 		t.Fatal("expected IsEmpty true on new buffer")
 	}
 
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		rb.TryPush(i)
 	}
 	if !rb.IsFull() {
@@ -362,7 +360,7 @@ func TestMPSC_IsEmpty_IsFull(t *testing.T) {
 
 func TestMPSC_Length(t *testing.T) {
 	rb := newMPSC(8)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		rb.TryPush(i)
 	}
 	if rb.Length() != 3 {
@@ -372,10 +370,10 @@ func TestMPSC_Length(t *testing.T) {
 
 func TestMPSC_FIFO_Order(t *testing.T) {
 	rb := newMPSC(8)
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		rb.TryPush(i)
 	}
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		item, ok := rb.TryPop()
 		if !ok {
 			t.Fatalf("expected item at index %d", i)
@@ -470,7 +468,7 @@ func TestMPSC_WithProcessFunc(t *testing.T) {
 	})
 
 	const n = 5
-	for i := 0; i < n; i++ {
+	for i := range n {
 		rb.Push(i)
 	}
 	rb.Close()
@@ -491,9 +489,7 @@ func TestMPSC_Concurrent_MultipleProducers(t *testing.T) {
 	var wg sync.WaitGroup
 
 	// Consumer goroutine
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		received := 0
 		for received < total {
 			if v, ok := rb.TryPop(); ok {
@@ -501,10 +497,10 @@ func TestMPSC_Concurrent_MultipleProducers(t *testing.T) {
 				received++
 			}
 		}
-	}()
+	})
 
 	// Producers
-	for p := 0; p < producers; p++ {
+	for p := range producers {
 		wg.Add(1)
 		start := p * perProducer
 		go func(base int) {
@@ -530,7 +526,7 @@ func TestMPSC_Concurrent_PushClose(t *testing.T) {
 	var pushOkCount atomic.Int64
 
 	var wg sync.WaitGroup
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		wg.Add(1)
 		go func(v int) {
 			defer wg.Done()

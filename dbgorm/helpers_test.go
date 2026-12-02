@@ -16,7 +16,6 @@ package dbgorm_test
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"log/slog"
 	"strings"
@@ -101,7 +100,7 @@ func TestDefaultLifecycle(t *testing.T) {
 }
 
 func TestFirstByIDAndDeleteByIDUseGormNotFound(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	created := testUser{Name: "alice", Status: "active"}
@@ -130,7 +129,7 @@ func TestFirstByIDAndDeleteByIDUseGormNotFound(t *testing.T) {
 }
 
 func TestFirstWhereDeleteWhereAndScopes(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	users := []testUser{
@@ -167,7 +166,7 @@ func TestFirstWhereDeleteWhereAndScopes(t *testing.T) {
 }
 
 func TestCreate_Success(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	created, err := dbgorm.Create(ctx, db, &testUser{Name: "bob", Status: "active"})
@@ -183,7 +182,7 @@ func TestCreate_Success(t *testing.T) {
 }
 
 func TestUpdateByID_Success(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	created := testUser{Name: "alice", Status: "active"}
@@ -201,7 +200,7 @@ func TestUpdateByID_Success(t *testing.T) {
 }
 
 func TestUpdateByID_NotFound(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	err := dbgorm.UpdateByID[testUser](ctx, db, 9999, map[string]any{"status": "x"})
@@ -211,7 +210,7 @@ func TestUpdateByID_NotFound(t *testing.T) {
 }
 
 func TestUpdateWhere_UpdatesMatchingRows(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	db.WithContext(ctx).Create(&testUser{Name: "alice", Status: "active"})   //nolint:errcheck
@@ -231,7 +230,7 @@ func TestUpdateWhere_UpdatesMatchingRows(t *testing.T) {
 }
 
 func TestUpdateWhere_ZeroMatchIsSuccess(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	// No rows match — UpdateWhere treats zero affected rows as success.

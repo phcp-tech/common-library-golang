@@ -32,7 +32,7 @@ func TestStatusConstants(t *testing.T) {
 }
 
 func TestCheck_Empty(t *testing.T) {
-	results := Check(context.Background())
+	results := Check(t.Context())
 	if results == nil {
 		t.Error("Check() with no checkers must return non-nil slice")
 	}
@@ -45,7 +45,7 @@ func TestCheck_SingleChecker(t *testing.T) {
 	checker := func(ctx context.Context) Result {
 		return Result{Name: "db", Status: StatusHealthy}
 	}
-	results := Check(context.Background(), checker)
+	results := Check(t.Context(), checker)
 	if len(results) != 1 {
 		t.Fatalf("len(results) = %d, want 1", len(results))
 	}
@@ -67,7 +67,7 @@ func TestCheck_MultipleCheckers_OrderPreserved(t *testing.T) {
 		}
 	}
 
-	results := Check(context.Background(), checkers...)
+	results := Check(t.Context(), checkers...)
 	if len(results) != len(names) {
 		t.Fatalf("len(results) = %d, want %d", len(results), len(names))
 	}
@@ -82,7 +82,7 @@ func TestCheck_UnhealthyChecker(t *testing.T) {
 	checker := func(ctx context.Context) Result {
 		return Result{Name: "db", Status: StatusUnhealthy}
 	}
-	results := Check(context.Background(), checker)
+	results := Check(t.Context(), checker)
 	if len(results) != 1 {
 		t.Fatalf("len(results) = %d, want 1", len(results))
 	}
@@ -93,7 +93,7 @@ func TestCheck_UnhealthyChecker(t *testing.T) {
 
 func TestCheck_ContextPropagated(t *testing.T) {
 	type key struct{}
-	ctx := context.WithValue(context.Background(), key{}, "sentinel")
+	ctx := context.WithValue(t.Context(), key{}, "sentinel")
 	var receivedCtx context.Context
 	checker := func(c context.Context) Result {
 		receivedCtx = c

@@ -15,7 +15,6 @@
 package dbgorm_test
 
 import (
-	"context"
 	"testing"
 
 	dbgorm "github.com/phcp-tech/common-library-golang/dbgorm"
@@ -33,7 +32,7 @@ func TestHealthChecker_NoDefault(t *testing.T) {
 	dbgorm.SetDefault(nil)
 	defer dbgorm.SetDefault(prev)
 
-	result := dbgorm.HealthChecker()(context.Background())
+	result := dbgorm.HealthChecker()(t.Context())
 	if result.Name != "database" {
 		t.Errorf("result.Name = %q, want %q", result.Name, "database")
 	}
@@ -48,7 +47,7 @@ func TestHealthChecker_WithLiveDB(t *testing.T) {
 	dbgorm.SetDefault(openLocalDB(t))
 	defer dbgorm.SetDefault(prev)
 
-	result := dbgorm.HealthChecker()(context.Background())
+	result := dbgorm.HealthChecker()(t.Context())
 	if result.Status != health.StatusHealthy {
 		t.Errorf("result.Status = %d, want StatusHealthy (%d)", result.Status, health.StatusHealthy)
 	}

@@ -78,7 +78,7 @@ func (c Config) resolve() Config {
 // OtterCache is a high-performance in-process cache backed by the Otter library.
 // It implements the ICache interface and supports TTL-based expiry.
 type OtterCache struct {
-	cache *otter.Cache[string, interface{}] // underlying Otter cache instance
+	cache *otter.Cache[string, any] // underlying Otter cache instance
 }
 
 // NewOtterCache creates a new OtterCache instance. cfg is optional: omit it
@@ -92,11 +92,11 @@ func NewOtterCache(cfg ...Config) ICache {
 	}
 	c = c.resolve()
 
-	opts := &otter.Options[string, interface{}]{
+	opts := &otter.Options[string, any]{
 		MaximumSize: c.MaxSize,
 	}
 	if c.DefaultTTL != NoExpiry {
-		opts.ExpiryCalculator = otter.ExpiryCreating[string, interface{}](c.DefaultTTL)
+		opts.ExpiryCalculator = otter.ExpiryCreating[string, any](c.DefaultTTL)
 	}
 	// c.DefaultTTL == NoExpiry: leave ExpiryCalculator unset — Otter's own
 	// native "no expiration policy configured" behavior.
@@ -106,7 +106,7 @@ func NewOtterCache(cfg ...Config) ICache {
 
 // Get retrieves the value associated with key from the cache.
 // It returns the value and true if the key exists, or nil and false otherwise.
-func (c *OtterCache) Get(key string) (interface{}, bool) {
+func (c *OtterCache) Get(key string) (any, bool) {
 	return c.cache.GetIfPresent(key)
 }
 
@@ -118,7 +118,7 @@ func (c *OtterCache) Get(key string) (interface{}, bool) {
 //   - If expire <= 0: no custom TTL is applied and the entry uses the default
 //     expiry from ExpiryCalculator (currently 1 hour). Note that this differs
 //     from some cache implementations where a zero TTL means "no expiration".
-func (c *OtterCache) Set(key string, value interface{}, expire time.Duration) error {
+func (c *OtterCache) Set(key string, value any, expire time.Duration) error {
 	c.cache.Set(key, value)
 	// Apply a custom TTL only when expire > 0; otherwise the default expiry from
 	// ExpiryCalculator (1 hour) remains in effect.
@@ -129,14 +129,14 @@ func (c *OtterCache) Set(key string, value interface{}, expire time.Duration) er
 }
 
 // Update updates the value of the key in the cache without changing its TTL
-func (c *OtterCache) Update(key string, value interface{}) error {
+func (c *OtterCache) Update(key string, value any) error {
 	c.cache.Set(key, value)
 	return nil
 }
 
 // Keys returns a snapshot of all keys currently present in the cache.
-func (c *OtterCache) Keys() []interface{} {
-	keys := make([]interface{}, 0, c.cache.EstimatedSize())
+func (c *OtterCache) Keys() []any {
+	keys := make([]any, 0, c.cache.EstimatedSize())
 	for key := range c.cache.Keys() {
 		keys = append(keys, key)
 	}
@@ -144,8 +144,8 @@ func (c *OtterCache) Keys() []interface{} {
 }
 
 // Values returns a snapshot of all values currently stored in the cache.
-func (c *OtterCache) Values() []interface{} {
-	values := make([]interface{}, 0, c.cache.EstimatedSize())
+func (c *OtterCache) Values() []any {
+	values := make([]any, 0, c.cache.EstimatedSize())
 	for value := range c.cache.Values() {
 		values = append(values, value)
 	}

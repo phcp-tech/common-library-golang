@@ -15,7 +15,6 @@
 package storage
 
 import (
-	"context"
 	"net/url"
 	"strings"
 	"testing"
@@ -27,7 +26,7 @@ func TestStore_PresignPut(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := context.Background()
+	ctx := t.Context()
 
 	p, err := s.PresignPut(ctx, "images/2026/11/u.png", PutOptions{
 		ContentType:  "image/png",

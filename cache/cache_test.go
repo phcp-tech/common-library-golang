@@ -303,14 +303,14 @@ func TestClear_EmptyCache_NoError(t *testing.T) {
 
 func TestClear_RemovesAllEntries(t *testing.T) {
 	c := newTestCache(t)
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		_ = c.Set(string(rune('a'+i)), i, 0)
 	}
 	if err := c.Clear(); err != nil {
 		t.Fatalf("Clear returned error: %v", err)
 	}
 	// After clear, all keys should be gone
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		_, ok := c.Get(string(rune('a' + i)))
 		if ok {
 			t.Errorf("key %q should not exist after Clear", string(rune('a'+i)))
@@ -376,7 +376,7 @@ func TestValues_ContainsInsertedValue(t *testing.T) {
 
 func TestMultipleEntries_IndependentKeys(t *testing.T) {
 	c := newTestCache(t)
-	entries := map[string]interface{}{
+	entries := map[string]any{
 		"one": 1,
 		"two": "two",
 		"thr": true,

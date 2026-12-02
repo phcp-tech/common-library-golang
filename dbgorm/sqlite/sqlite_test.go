@@ -15,7 +15,6 @@
 package sqlite_test
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -38,7 +37,7 @@ func TestOpenSQLiteInMemory(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = dbgorm.Close(db) })
 
-	if err := db.WithContext(context.Background()).Exec("select 1").Error; err != nil {
+	if err := db.WithContext(t.Context()).Exec("select 1").Error; err != nil {
 		t.Fatalf("select 1: %v", err)
 	}
 }

@@ -37,7 +37,7 @@ func TestHealthChecker_NoDefault(t *testing.T) {
 		t.Skip("singleton already initialised — cannot test pre-init state")
 	}
 
-	result := mysql.HealthChecker()(context.Background())
+	result := mysql.HealthChecker()(t.Context())
 
 	if result.Name != "database" {
 		t.Errorf("result.Name = %q, want %q", result.Name, "database")
@@ -55,7 +55,7 @@ func TestHealthChecker_UnreachableServer(t *testing.T) {
 		t.Skip("singleton not yet initialised — skipping unreachable-server test")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
 
 	result := mysql.HealthChecker()(ctx)

@@ -15,7 +15,6 @@
 package redis
 
 import (
-	"context"
 	"testing"
 
 	"github.com/phcp-tech/common-library-golang/health"
@@ -31,7 +30,7 @@ func TestHealthChecker_ReturnsNonNil(t *testing.T) {
 func TestHealthChecker_NoDefault(t *testing.T) {
 	resetDefault(t)
 
-	result := HealthChecker()(context.Background())
+	result := HealthChecker()(t.Context())
 
 	if result.Name != "redis" {
 		t.Errorf("result.Name = %q, want %q", result.Name, "redis")
@@ -66,7 +65,7 @@ func TestHealthChecker_Success(t *testing.T) {
 	resetDefault(t)
 	InitDefault(startMini(t)) //nolint:errcheck
 
-	result := HealthChecker()(context.Background())
+	result := HealthChecker()(t.Context())
 
 	if result.Name != "redis" {
 		t.Errorf("result.Name = %q, want %q", result.Name, "redis")

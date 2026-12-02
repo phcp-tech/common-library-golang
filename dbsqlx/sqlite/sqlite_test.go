@@ -15,7 +15,6 @@
 package sqlite_test
 
 import (
-	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -122,7 +121,7 @@ func TestNewSQLite_PragmasAppliedToEveryPooledConnection(t *testing.T) {
 	}
 	defer dbsqlx.Close(db) //nolint:errcheck
 
-	ctx := context.Background()
+	ctx := t.Context()
 	const n = 3 // < the pool's MaxOpenConns, so all n are guaranteed distinct
 	conns := make([]*sql.Conn, n)
 	for i := range conns {

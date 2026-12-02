@@ -15,7 +15,6 @@
 package postgres_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/phcp-tech/common-library-golang/dbsqlc/postgres"
@@ -34,7 +33,7 @@ func TestHealthChecker_ReturnsChecker(t *testing.T) {
 // the default pool has not been initialised (Default() returns nil).
 func TestHealthChecker_NoPool(t *testing.T) {
 	checker := postgres.HealthChecker()
-	result := checker(context.Background())
+	result := checker(t.Context())
 
 	if result.Name != "database" {
 		t.Errorf("result.Name = %q, want %q", result.Name, "database")

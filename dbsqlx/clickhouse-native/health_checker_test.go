@@ -16,7 +16,6 @@
 package clickhousenative
 
 import (
-	"context"
 	"errors"
 	"testing"
 
@@ -34,7 +33,7 @@ func TestHealthChecker_ReturnsNonNil(t *testing.T) {
 func TestHealthChecker_NoDefault(t *testing.T) {
 	resetSingleton(t)
 
-	result := HealthChecker()(context.Background())
+	result := HealthChecker()(t.Context())
 
 	if result.Name != "clickhouse-native" {
 		t.Errorf("result.Name = %q, want %q", result.Name, "clickhouse-native")
@@ -49,7 +48,7 @@ func TestHealthChecker_PingSuccess(t *testing.T) {
 	resetSingleton(t)
 	instance = &mockConn{pingErr: nil}
 
-	result := HealthChecker()(context.Background())
+	result := HealthChecker()(t.Context())
 
 	if result.Status != health.StatusHealthy {
 		t.Errorf("result.Status = %d, want StatusHealthy (%d)", result.Status, health.StatusHealthy)
@@ -61,7 +60,7 @@ func TestHealthChecker_PingFailure(t *testing.T) {
 	resetSingleton(t)
 	instance = &mockConn{pingErr: errors.New("connection refused")}
 
-	result := HealthChecker()(context.Background())
+	result := HealthChecker()(t.Context())
 
 	if result.Status != health.StatusUnhealthy {
 		t.Errorf("result.Status = %d, want StatusUnhealthy (%d)", result.Status, health.StatusUnhealthy)

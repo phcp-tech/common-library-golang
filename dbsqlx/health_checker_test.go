@@ -15,7 +15,6 @@
 package dbsqlx_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/phcp-tech/common-library-golang/dbsqlx"
@@ -33,7 +32,7 @@ func TestHealthChecker_NoDefault(t *testing.T) {
 	dbsqlx.SetDefault(nil)
 	defer dbsqlx.SetDefault(prev)
 
-	result := dbsqlx.HealthChecker()(context.Background())
+	result := dbsqlx.HealthChecker()(t.Context())
 	if result.Name != "database" {
 		t.Errorf("result.Name = %q, want %q", result.Name, "database")
 	}
@@ -47,7 +46,7 @@ func TestHealthChecker_WithLiveDB(t *testing.T) {
 	dbsqlx.SetDefault(openTestDB(t))
 	defer dbsqlx.SetDefault(prev)
 
-	result := dbsqlx.HealthChecker()(context.Background())
+	result := dbsqlx.HealthChecker()(t.Context())
 	if result.Status != health.StatusHealthy {
 		t.Errorf("result.Status = %d, want StatusHealthy (%d)", result.Status, health.StatusHealthy)
 	}
@@ -61,7 +60,7 @@ func TestHealthChecker_AfterClose(t *testing.T) {
 
 	dbsqlx.Close(db) //nolint:errcheck
 
-	result := dbsqlx.HealthChecker()(context.Background())
+	result := dbsqlx.HealthChecker()(t.Context())
 	if result.Status != health.StatusUnhealthy {
 		t.Errorf("result.Status after Close = %d, want StatusUnhealthy (%d)", result.Status, health.StatusUnhealthy)
 	}

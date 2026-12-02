@@ -15,7 +15,6 @@
 package cdn
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -62,7 +61,7 @@ func TestCloudflare_PurgeWithOrigins(t *testing.T) {
 	}
 	p.(*cloudflare).apiBase = srv.URL
 
-	if err := p.PurgeURLs(context.Background(), []string{"https://c.test/1.md", "https://c.test/2.md"}); err != nil {
+	if err := p.PurgeURLs(t.Context(), []string{"https://c.test/1.md", "https://c.test/2.md"}); err != nil {
 		t.Fatal(err)
 	}
 	want := `["https://c.test/1.md",` +
@@ -81,7 +80,7 @@ func TestCloudflare_PurgeWithOrigins(t *testing.T) {
 	for i := range urls {
 		urls[i] = fmt.Sprintf("https://c.test/%d.md", i)
 	}
-	if err := p.PurgeURLs(context.Background(), urls); err != nil {
+	if err := p.PurgeURLs(t.Context(), urls); err != nil {
 		t.Fatal(err)
 	}
 	var first, second []any
@@ -123,7 +122,7 @@ func TestCloudflare_PurgeInBatches(t *testing.T) {
 	for i := range urls {
 		urls[i] = fmt.Sprintf("https://content.test/articles/2026/11/S/r%d.md", i+1)
 	}
-	if err := p.PurgeURLs(context.Background(), urls); err != nil {
+	if err := p.PurgeURLs(t.Context(), urls); err != nil {
 		t.Fatal(err)
 	}
 	if len(batches) != 3 || len(batches[0]) != 30 || len(batches[1]) != 30 || len(batches[2]) != 5 || batches[2][4] != urls[64] {
@@ -131,10 +130,10 @@ func TestCloudflare_PurgeInBatches(t *testing.T) {
 	}
 
 	fail = true
-	if err := p.PurgeURLs(context.Background(), urls[:1]); err == nil {
+	if err := p.PurgeURLs(t.Context(), urls[:1]); err == nil {
 		t.Fatal("rejected purge: want an error")
 	}
-	if err := p.PurgeURLs(context.Background(), nil); err != nil {
+	if err := p.PurgeURLs(t.Context(), nil); err != nil {
 		t.Fatalf("no URLs: %v", err)
 	}
 }

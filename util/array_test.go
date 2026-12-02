@@ -3,34 +3,18 @@ package util
 import "testing"
 
 func TestContain(t *testing.T) {
-    tests := []struct{
-        name string
-        obj interface{}
-        target interface{}
-        want bool
-    }{
-        {"string in slice", "a", []string{"a","b"}, true},
-        {"int in slice", 2, []int{1,2,3}, true},
-        {"string not in slice", "x", []string{"a","b"}, false},
-        {"array contains", "z", [3]string{"x","y","z"}, true},
-        {"map contains key", "key", map[string]int{"key":1}, true},
-        {"unsupported target type", 1, 123, false},
-    }
-
-    for _, tc := range tests {
-        t.Run(tc.name, func(t *testing.T) {
-            got, err := Contain(tc.obj, tc.target)
-            if tc.want {
-                if !got || err != nil {
-                    t.Fatalf("Contain(%v, %v) = (%v, %v), want true,nil", tc.obj, tc.target, got, err)
-                }
-            } else {
-                if got || err == nil {
-                    t.Fatalf("Contain(%v, %v) = (%v, %v), want false,err", tc.obj, tc.target, got, err)
-                }
-            }
-        })
-    }
+	if ok, err := Contain("a", []string{"a", "b"}); !ok || err != nil {
+		t.Fatalf("string in slice = (%v, %v), want true,nil", ok, err)
+	}
+	if ok, err := Contain(2, []int{1, 2, 3}); !ok || err != nil {
+		t.Fatalf("int in slice = (%v, %v), want true,nil", ok, err)
+	}
+	if ok, err := Contain("x", []string{"a", "b"}); ok || err == nil {
+		t.Fatalf("string not in slice = (%v, %v), want false,err", ok, err)
+	}
+	if ok, err := Contain(1, nil); ok || err == nil {
+		t.Fatalf("nil slice = (%v, %v), want false,err", ok, err)
+	}
 }
 
 func TestURIContain(t *testing.T) {

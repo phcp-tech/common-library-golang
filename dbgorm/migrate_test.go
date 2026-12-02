@@ -15,7 +15,6 @@
 package dbgorm_test
 
 import (
-	"context"
 	"testing"
 
 	dbgorm "github.com/phcp-tech/common-library-golang/dbgorm"
@@ -35,7 +34,7 @@ type migrateTag struct {
 // TestAutoMigrate_SingleModel verifies that AutoMigrate creates the table for a
 // single model and returns nil.
 func TestAutoMigrate_SingleModel(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openLocalDB(t)
 
 	err := dbgorm.AutoMigrate(ctx, db, &migrateItem{})
@@ -50,7 +49,7 @@ func TestAutoMigrate_SingleModel(t *testing.T) {
 // TestAutoMigrate_MultipleModels verifies that AutoMigrate creates tables for
 // all provided models in a single call.
 func TestAutoMigrate_MultipleModels(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openLocalDB(t)
 
 	err := dbgorm.AutoMigrate(ctx, db, &migrateItem{}, &migrateTag{})
@@ -68,7 +67,7 @@ func TestAutoMigrate_MultipleModels(t *testing.T) {
 // TestAutoMigrate_Idempotent verifies that calling AutoMigrate twice on the
 // same model is safe and returns nil both times.
 func TestAutoMigrate_Idempotent(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openLocalDB(t)
 
 	if err := dbgorm.AutoMigrate(ctx, db, &migrateItem{}); err != nil {
@@ -82,7 +81,7 @@ func TestAutoMigrate_Idempotent(t *testing.T) {
 // TestAutoMigrate_NoModels verifies that calling AutoMigrate with no models
 // is a no-op and returns nil.
 func TestAutoMigrate_NoModels(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openLocalDB(t)
 
 	if err := dbgorm.AutoMigrate(ctx, db); err != nil {

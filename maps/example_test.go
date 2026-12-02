@@ -180,4 +180,3 @@ func ExampleTimestampStrategy() {
 	// false
 	// 1015
 }
-

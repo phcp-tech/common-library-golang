@@ -17,10 +17,10 @@ package httpserver
 import (
 	"context"
 	"crypto/tls"
+	"errors"
+	"fmt"
 	"net"
 	"net/http"
-
-	"github.com/pkg/errors"
 )
 
 // Compile-time check that httpRunner implements httpserver.IRunner.
@@ -52,8 +52,8 @@ func (r *httpRunner) Start(handler http.Handler) error {
 
 	// non-TLS service connections. http.ErrServerClosed means server is closed by Shutdown
 	if r.cfg.CrtFile == "" || r.cfg.KeyFile == "" {
-		if err := r.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			return errors.Wrap(err, "listen error")
+		if err := r.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf("listen error: %w", err)
 		}
 		return nil
 	}
@@ -68,8 +68,8 @@ func (r *httpRunner) Start(handler http.Handler) error {
 			tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
 		},
 	}
-	if err := r.server.ListenAndServeTLS(r.cfg.CrtFile, r.cfg.KeyFile); err != nil && err != http.ErrServerClosed {
-		return errors.Wrap(err, "listen TLS error")
+	if err := r.server.ListenAndServeTLS(r.cfg.CrtFile, r.cfg.KeyFile); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return fmt.Errorf("listen TLS error: %w", err)
 	}
 	return nil
 }

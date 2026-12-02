@@ -55,9 +55,9 @@ type RingSPSC[T any] struct {
 	processFunc ProcessFunc[T] // offset 48:  8 bytes (4 bytes implicit alignment padding before)
 	wg          sync.WaitGroup // offset 56:  16 bytes
 	_padding1   [56]byte       // offset 72:  56 bytes padding to align writePos to 128-byte cache line
-	writePos    uint64         // offset 128: write position (separate cache line)
+	writePos    atomic.Uint64  // offset 128: write position (separate cache line)
 	_padding2   [56]byte       // cache line padding (128+8+56=192)
-	readPos     uint64         // offset 192: read position (separate cache line)
+	readPos     atomic.Uint64  // offset 192: read position (separate cache line)
 	_padding3   [56]byte       // cache line padding (192+8+56=256)
 }
 
@@ -76,8 +76,6 @@ func NewRingSPSC[T any](cfg RingSPSCConfig[T]) *RingSPSC[T] {
 		capacity:    cfg.Capacity,
 		mask:        cfg.Capacity - 1,
 		processFunc: cfg.ProcessFunc,
-		writePos:    0,
-		readPos:     0,
 	}
 
 	// If ProcessFunc is provided, start consumer goroutine
@@ -96,8 +94,8 @@ func (rb *RingSPSC[T]) TryPush(item T) bool {
 		return false
 	}
 
-	writePos := atomic.LoadUint64(&rb.writePos)
-	readPos := atomic.LoadUint64(&rb.readPos)
+	writePos := rb.writePos.Load()
+	readPos := rb.readPos.Load()
 
 	// Check if full: write position catches up with read position (difference equals capacity)
 	if writePos-readPos >= rb.capacity {
@@ -108,7 +106,7 @@ func (rb *RingSPSC[T]) TryPush(item T) bool {
 	rb.buffer[writePos&rb.mask] = item
 
 	// Update write position (atomic operation ensures visibility)
-	atomic.StoreUint64(&rb.writePos, writePos+1)
+	rb.writePos.Store(writePos+1)
 
 	return true
 }
@@ -139,8 +137,8 @@ func (rb *RingSPSC[T]) Push(item T) bool {
 // TryPop reads data by consumer (non-blocking)
 // Returns the data and a flag indicating success
 func (rb *RingSPSC[T]) TryPop() (T, bool) {
-	readPos := atomic.LoadUint64(&rb.readPos)
-	writePos := atomic.LoadUint64(&rb.writePos)
+	readPos := rb.readPos.Load()
+	writePos := rb.writePos.Load()
 
 	// Check if empty
 	if readPos == writePos {
@@ -152,7 +150,7 @@ func (rb *RingSPSC[T]) TryPop() (T, bool) {
 	item := rb.buffer[readPos&rb.mask]
 
 	// Update read position
-	atomic.StoreUint64(&rb.readPos, readPos+1)
+	rb.readPos.Store(readPos+1)
 
 	return item, true
 }
@@ -198,8 +196,8 @@ func (rb *RingSPSC[T]) Pop() (T, bool) {
 
 // Length the returned length is approximate and may be stale by the time it's used.
 func (rb *RingSPSC[T]) Length() uint64 {
-	writePos := atomic.LoadUint64(&rb.writePos)
-	readPos := atomic.LoadUint64(&rb.readPos)
+	writePos := rb.writePos.Load()
+	readPos := rb.readPos.Load()
 	return writePos - readPos
 }
 
@@ -210,15 +208,15 @@ func (rb *RingSPSC[T]) Capacity() uint64 {
 
 // IsEmpty suffers from a race condition where the result may be stale immediately after return
 func (rb *RingSPSC[T]) IsEmpty() bool {
-	writePos := atomic.LoadUint64(&rb.writePos)
-	readPos := atomic.LoadUint64(&rb.readPos)
+	writePos := rb.writePos.Load()
+	readPos := rb.readPos.Load()
 	return readPos == writePos
 }
 
 // IsFull suffers from a race condition where the result may be stale immediately after return
 func (rb *RingSPSC[T]) IsFull() bool {
-	writePos := atomic.LoadUint64(&rb.writePos)
-	readPos := atomic.LoadUint64(&rb.readPos)
+	writePos := rb.writePos.Load()
+	readPos := rb.readPos.Load()
 	return writePos-readPos >= rb.capacity
 }
 

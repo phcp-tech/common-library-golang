@@ -118,7 +118,7 @@ func BenchmarkSPSC_String(b *testing.B) {
 
 	msg := "benchmark-message-payload"
 	b.ResetTimer()
-	for range b.N {
+	for b.Loop() {
 		rb.Push(msg)
 	}
 	b.StopTimer()
