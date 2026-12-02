@@ -50,7 +50,7 @@ func NewSQLite(conf *Config) (*sql.DB, error) {
 		if p != ":memory:" {
 			var fp string
 			if strings.HasPrefix(p, "file:") {
-				s := strings.SplitN(p[5:], "?", 2)[0]
+				s, _, _ := strings.Cut(p[5:], "?")
 				if s != "" && !strings.HasPrefix(s, ":memory") {
 					fp = s
 				}

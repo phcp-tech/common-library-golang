@@ -134,7 +134,7 @@ func IsSafeSQLIdentifierPath(value string) bool {
 	if !strings.Contains(value, ".") {
 		return IsSafeSQLName(value)
 	}
-	for _, part := range strings.Split(value, ".") {
+	for part := range strings.SplitSeq(value, ".") {
 		if !IsSafeSQLName(part) {
 			return false
 		}

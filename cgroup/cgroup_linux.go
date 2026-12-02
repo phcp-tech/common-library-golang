@@ -218,7 +218,7 @@ func findCgroupV1Mountpoint(controller string) (string, error) {
 		fsType := right[0]
 		superOpts := right[2]
 		if fsType == "cgroup" {
-			for _, opt := range strings.Split(superOpts, ",") {
+			for opt := range strings.SplitSeq(superOpts, ",") {
 				if opt == controller {
 					return mountPoint, nil
 				}

@@ -15,13 +15,19 @@
 package encrypt
 
 import (
+	"crypto/pbkdf2"
 	"crypto/sha256"
 	"encoding/base64"
-
-	"golang.org/x/crypto/pbkdf2"
+	"fmt"
 )
 
 // EncryptPassword encrypt password, pbkdf2, salt = uuid, with 4096 iterations, keyLen= 32, sha256
-func EncryptPassword(password string, salt string) string {
-	return base64.StdEncoding.EncodeToString(pbkdf2.Key([]byte(password), []byte(salt), 4096, 32, sha256.New))
+// It returns an error when the standard library rejects the parameters (only possible in FIPS 140
+// enforcement mode); never use the returned string when err is not nil.
+func EncryptPassword(password string, salt string) (string, error) {
+	key, err := pbkdf2.Key(sha256.New, password, []byte(salt), 4096, 32)
+	if err != nil {
+		return "", fmt.Errorf("encrypt: pbkdf2: %w", err)
+	}
+	return base64.StdEncoding.EncodeToString(key), nil
 }

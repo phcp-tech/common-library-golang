@@ -14,14 +14,11 @@
 
 package math
 
-import (
-	"math/rand"
-	"time"
-)
+import "math/rand/v2"
 
 // Random returns a pseudo-random integer in the half-open interval [min, max).
-// A new random source seeded with the current time is created on every call.
+// It uses the auto-seeded global source of math/rand/v2; it is not for security use.
+// It panics when max <= min.
 func Random(min int, max int) int {
-	rand1 := rand.New(rand.NewSource(time.Now().UnixNano()))
-	return rand1.Intn(max-min) + min
+	return rand.IntN(max-min) + min
 }

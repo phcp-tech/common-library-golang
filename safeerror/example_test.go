@@ -40,8 +40,7 @@ func ExampleNotFound() {
 	err := getArticle(7)
 	fmt.Println(err.Error())
 
-	var se *safeerror.SafeError
-	if errors.As(err, &se) {
+	if se, ok := errors.AsType[*safeerror.SafeError](err); ok {
 		fmt.Println(se.Code, se.Internal)
 	}
 	// Output:

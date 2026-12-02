@@ -48,6 +48,7 @@ import (
 	"log/slog"
 	"os"
 	"runtime/debug"
+	"slices"
 	"sync"
 
 	"github.com/phcp-tech/common-library-golang/shutdown"
@@ -238,21 +239,17 @@ func (a *App) Run() {
 
 // closeAll closes phases in LIFO order. Parallel phases close concurrently.
 func closeAll(phases []phase) {
-	for i := len(phases) - 1; i >= 0; i-- {
-		p := phases[i]
+	for _, p := range slices.Backward(phases) {
+
 		if p.parallel {
 			var wg sync.WaitGroup
 			for _, c := range p.comps {
-				wg.Add(1)
-				go func(comp IComponent) {
-					defer wg.Done()
-					comp.Close()
-				}(c)
+				wg.Go(c.Close)
 			}
 			wg.Wait()
 		} else {
-			for j := len(p.comps) - 1; j >= 0; j-- {
-				p.comps[j].Close()
+			for _, v := range slices.Backward(p.comps) {
+				v.Close()
 			}
 		}
 	}
