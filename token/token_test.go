@@ -117,7 +117,6 @@ func TestCreateParseToken_RoundTrip(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		tc := tc // capture range variable
 		t.Run(tc.name, func(t *testing.T) {
 			tok, err := CreateToken(tc.userId, tc.username, tc.orgId, tc.productId, tc.roles, tc.expires)
 			if err != nil {
@@ -265,7 +264,6 @@ func TestCreateParseRefreshToken_RoundTrip(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		tc := tc // capture range variable
 		t.Run(tc.name, func(t *testing.T) {
 			tok, err := CreateRefreshToken(tc.userId, tc.username, tc.orgId, tc.productId, tc.expires)
 			if err != nil {

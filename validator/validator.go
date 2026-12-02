@@ -62,18 +62,17 @@ func floatInValidator(fl validator.FieldLevel) bool {
 func choiceListValidator(fl validator.FieldLevel) bool {
 	// Get the string input by the user
 	value := fl.Field().String()
-	inputs := strings.Split(value, ",")
 
 	// Use ' ' as a separator, because the default label syntax of Validator uses ',' to separate multiple rules
 	// Get validator tag parameters, such as "A B".
 	param := fl.Param()
 	allowedSet := make(map[string]struct{}, 10)
-	for _, val := range strings.Split(param, " ") {
+	for val := range strings.SplitSeq(param, " ") {
 		allowedSet[strings.TrimSpace(val)] = struct{}{}
 	}
 
 	// Checks if each value is in allowedSet
-	for _, item := range inputs {
+	for item := range strings.SplitSeq(value, ",") {
 		item = strings.TrimSpace(item)
 		if _, ok := allowedSet[item]; !ok {
 			return false

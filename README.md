@@ -1986,10 +1986,11 @@ It is a one-way hash: the password cannot be recovered from it.
 import "github.com/phcp-tech/common-library-golang/encrypt"
 
 // Hash a password with a per-user salt. Store the salt next to the hash.
-hash := encrypt.EncryptPassword(password, salt)
+hash, err := encrypt.EncryptPassword(password, salt)
 
 // Check a login: hash the entered password with the stored salt and compare.
-ok := encrypt.EncryptPassword(entered, salt) == hash
+got, err := encrypt.EncryptPassword(entered, salt)
+ok := err == nil && got == hash
 ```
 
 See [full examples](https://pkg.go.dev/github.com/phcp-tech/common-library-golang/encrypt#pkg-examples).

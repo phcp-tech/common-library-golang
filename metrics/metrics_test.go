@@ -16,6 +16,7 @@ package metrics
 
 import (
 	"runtime"
+	"slices"
 	"strconv"
 	"testing"
 )
@@ -158,13 +159,7 @@ func TestGetMetricsAgeIsNonEmpty(t *testing.T) {
 	// The age format produced by libTime.GetAge is "Xd Xh Xm Xs"
 	// Verify it contains 'd', 'h', 'm', 's' as format markers.
 	for _, marker := range []byte{'d', 'h', 'm', 's'} {
-		found := false
-		for _, ch := range []byte(val) {
-			if ch == marker {
-				found = true
-				break
-			}
-		}
+		found := slices.Contains([]byte(val), marker)
 		if !found {
 			t.Errorf("age value %q missing expected marker '%c'", val, marker)
 		}

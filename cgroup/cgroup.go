@@ -40,7 +40,7 @@ type CPUThrottle struct {
 // Unknown keys and malformed lines are ignored.
 func parseCPUStat(data string) CPUThrottle {
 	var t CPUThrottle
-	for _, line := range strings.Split(data, "\n") {
+	for line := range strings.SplitSeq(data, "\n") {
 		key, value, ok := strings.Cut(strings.TrimSpace(line), " ")
 		if !ok {
 			continue

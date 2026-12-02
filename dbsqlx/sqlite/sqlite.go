@@ -91,7 +91,7 @@ func ensureSQLiteDir(path string) error {
 	var fp string
 	if strings.HasPrefix(path, "file:") {
 		// strip "file:" prefix and drop query parameters
-		s := strings.SplitN(path[5:], "?", 2)[0]
+		s, _, _ := strings.Cut(path[5:], "?")
 		if s != "" && !strings.HasPrefix(s, ":memory") {
 			fp = s
 		}

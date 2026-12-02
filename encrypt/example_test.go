@@ -25,10 +25,16 @@ import (
 // salt next to the hash; to check a login, hash the entered password with the
 // same salt and compare the two strings.
 func ExampleEncryptPassword() {
-	stored := encrypt.EncryptPassword("password", "salt")
+	stored, err := encrypt.EncryptPassword("password", "salt")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
 	fmt.Println(stored)
-	fmt.Println(encrypt.EncryptPassword("password", "salt") == stored)
-	fmt.Println(encrypt.EncryptPassword("wrong", "salt") == stored)
+	same, _ := encrypt.EncryptPassword("password", "salt")
+	fmt.Println(same == stored)
+	wrong, _ := encrypt.EncryptPassword("wrong", "salt")
+	fmt.Println(wrong == stored)
 	// Output:
 	// xeR41ZKIyEGqUw22hFxMjZYok6ABzk4RpJY4c6qYE0o=
 	// true
