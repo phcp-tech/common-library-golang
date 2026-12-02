@@ -69,7 +69,7 @@ func ExampleNewOtterCache_noExpiry() {
 
 // ExampleOtterCache_Get shows Get on a key that was never set: it returns
 // (nil, false) rather than panicking or returning a zero value of some
-// concrete type — the cache stores values as interface{}.
+// concrete type — the cache stores values as any.
 func ExampleOtterCache_Get() {
 	c := cache.NewOtterCache()
 	val, ok := c.Get("missing")

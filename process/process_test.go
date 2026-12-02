@@ -28,7 +28,7 @@ func TestGetProcessInfo(t *testing.T) {
 			// the old code called p.Percent(time.Second), which slept 1 second in every call
 			GetProcessInfo() // the first call starts the sampler
 			start := time.Now()
-			for i := 0; i < 5; i++ {
+			for range 5 {
 				GetProcessInfo()
 			}
 			So(time.Since(start), ShouldBeLessThan, 500*time.Millisecond)

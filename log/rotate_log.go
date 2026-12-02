@@ -26,8 +26,8 @@ import (
 
 	"github.com/phcp-tech/common-library-golang/ringbuf"
 
-	"github.com/natefinch/lumberjack"
 	slogFormatter "github.com/samber/slog-formatter"
+	"gopkg.in/natefinch/lumberjack.v2"
 )
 
 const (

@@ -56,7 +56,7 @@ func openTestDB(t *testing.T) *sqlx.DB {
 // -----------------------------------------------------------------------
 
 func TestExec_RowsAffected(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 	db.MustExec(`INSERT INTO users (name, status) VALUES (?, ?)`, "alice", "active")
 	db.MustExec(`INSERT INTO users (name, status) VALUES (?, ?)`, "bob", "active")
@@ -71,7 +71,7 @@ func TestExec_RowsAffected(t *testing.T) {
 }
 
 func TestExec_ZeroRowsAffected(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	rows, err := dbsqlx.Exec(ctx, db, `UPDATE users SET status = ? WHERE id = ?`, "x", 9999)
@@ -84,7 +84,7 @@ func TestExec_ZeroRowsAffected(t *testing.T) {
 }
 
 func TestExec_InvalidSQL(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	_, err := dbsqlx.Exec(ctx, db, `NOT VALID SQL`)
@@ -98,7 +98,7 @@ func TestExec_InvalidSQL(t *testing.T) {
 // -----------------------------------------------------------------------
 
 func TestNamedExec_WithMap(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	rows, err := dbsqlx.NamedExec(ctx, db, `INSERT INTO users (name, status) VALUES (:name, :status)`,
@@ -120,7 +120,7 @@ func TestNamedExec_WithMap(t *testing.T) {
 }
 
 func TestNamedExec_WithStruct(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	arg := testUser{Name: "dave", Status: "active"}
@@ -134,7 +134,7 @@ func TestNamedExec_WithStruct(t *testing.T) {
 }
 
 func TestNamedExec_MissingField(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	_, err := dbsqlx.NamedExec(ctx, db, `INSERT INTO users (name) VALUES (:missing_field)`,
@@ -149,7 +149,7 @@ func TestNamedExec_MissingField(t *testing.T) {
 // -----------------------------------------------------------------------
 
 func TestTransact_CommitsOnSuccess(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	err := dbsqlx.Transact(ctx, db, func(ctx context.Context, tx sqlx.Queryable) error {
@@ -170,7 +170,7 @@ func TestTransact_CommitsOnSuccess(t *testing.T) {
 }
 
 func TestTransact_RollsBackOnError(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 	db.MustExec(`INSERT INTO users (name) VALUES (?)`, "existing")
 
@@ -195,7 +195,7 @@ func TestTransact_RollsBackOnError(t *testing.T) {
 }
 
 func TestTransact_RollsBackOnPanic(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	func() {
@@ -234,7 +234,7 @@ func TestTransact_RollsBackOnPanic(t *testing.T) {
 // error instead of panicking, this test is the one to flip from "expects a
 // panic" to "expects a descriptive error".
 func TestTransact_BareTxAsOutermostArgPanics(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	tx, err := db.Beginx()
@@ -264,7 +264,7 @@ func TestTransact_BareTxAsOutermostArgPanics(t *testing.T) {
 }
 
 func TestTransact_NestedReusesOuterTransaction(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openTestDB(t)
 
 	err := dbsqlx.Transact(ctx, db, func(ctx context.Context, tx sqlx.Queryable) error {

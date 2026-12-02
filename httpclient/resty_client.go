@@ -121,16 +121,16 @@ type slogWrapper struct {
 }
 
 // Errorf implements the resty.Logger interface.
-func (wap *slogWrapper) Errorf(msg string, args ...interface{}) {
+func (wap *slogWrapper) Errorf(msg string, args ...any) {
 	wap.Logger.Error(fmt.Sprintf(msg, args...))
 }
 
 // Warnf implements the resty.Logger interface.
-func (wap *slogWrapper) Warnf(msg string, args ...interface{}) {
+func (wap *slogWrapper) Warnf(msg string, args ...any) {
 	wap.Logger.Warn(fmt.Sprintf(msg, args...))
 }
 
 // Debugf implements the resty.Logger interface.
-func (wap *slogWrapper) Debugf(msg string, args ...interface{}) {
+func (wap *slogWrapper) Debugf(msg string, args ...any) {
 	wap.Logger.Debug(fmt.Sprintf(msg, args...))
 }

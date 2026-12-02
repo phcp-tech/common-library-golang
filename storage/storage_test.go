@@ -15,7 +15,6 @@
 package storage
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -96,13 +95,13 @@ func TestStore_Check(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Check(context.Background()); err != nil {
+	if err := s.Check(t.Context()); err != nil {
 		t.Fatalf("Check() = %v, want nil", err)
 	}
 
 	cfg.ArchiveBucket = "missing"
 	s, _ = New(cfg)
-	if err := s.Check(context.Background()); err == nil || !strings.Contains(err.Error(), "missing") {
+	if err := s.Check(t.Context()); err == nil || !strings.Contains(err.Error(), "missing") {
 		t.Fatalf("Check() with missing bucket = %v, want error naming the bucket", err)
 	}
 }

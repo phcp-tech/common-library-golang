@@ -140,7 +140,7 @@ func TestRedisClient_Close_NilRds_DoesNotPanic(t *testing.T) {
 // -----------------------------------------------------------------------
 
 func TestRedisClient_Ping_NilRds_ReturnsError(t *testing.T) {
-	_, err := (&RedisClient{}).Ping(context.Background())
+	_, err := (&RedisClient{}).Ping(t.Context())
 	if err == nil {
 		t.Error("Ping with nil rds should return error")
 	}
@@ -156,7 +156,7 @@ func TestRedisClient_Ping_UnreachableServer_ReturnsError(t *testing.T) {
 }
 
 func TestRedisClient_Ping_Success(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cli := NewRedisClient(startMini(t))
 	defer cli.Close()
 	result, err := cli.Ping(ctx)
@@ -222,7 +222,7 @@ func TestRedisClient_Unlink_UnreachableServer_ReturnsError(t *testing.T) {
 // -----------------------------------------------------------------------
 
 func TestRedisClient_Set_Get_Success(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cli := NewRedisClient(startMini(t))
 	defer cli.Close()
 
@@ -239,7 +239,7 @@ func TestRedisClient_Set_Get_Success(t *testing.T) {
 }
 
 func TestRedisClient_Set_Expiry(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cli := NewRedisClient(startMini(t))
 	defer cli.Close()
 
@@ -252,7 +252,7 @@ func TestRedisClient_Set_Expiry(t *testing.T) {
 }
 
 func TestRedisClient_Exists_Success(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cli := NewRedisClient(startMini(t))
 	defer cli.Close()
 
@@ -267,7 +267,7 @@ func TestRedisClient_Exists_Success(t *testing.T) {
 }
 
 func TestRedisClient_Del_Success(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cli := NewRedisClient(startMini(t))
 	defer cli.Close()
 
@@ -282,7 +282,7 @@ func TestRedisClient_Del_Success(t *testing.T) {
 }
 
 func TestRedisClient_Unlink_Success(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cli := NewRedisClient(startMini(t))
 	defer cli.Close()
 
@@ -301,7 +301,7 @@ func TestRedisClient_Unlink_Success(t *testing.T) {
 // -----------------------------------------------------------------------
 
 func TestRedisClient_GetKeysCount_EmptyDB_ReturnsZero(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cli := NewRedisClient(startMini(t))
 	defer cli.Close()
 	n, err := cli.GetKeysCount(ctx, "key:*")
@@ -314,7 +314,7 @@ func TestRedisClient_GetKeysCount_EmptyDB_ReturnsZero(t *testing.T) {
 }
 
 func TestRedisClient_GetKeysCount_WithKeys(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cli := NewRedisClient(startMini(t))
 	defer cli.Close()
 
@@ -375,7 +375,7 @@ func TestRedisClient_CleanCache_UnreachableServer_ReturnsError(t *testing.T) {
 }
 
 func TestRedisClient_CleanCache_DeletesMatchingKeys(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cli := NewRedisClient(startMini(t))
 	defer cli.Close()
 
@@ -402,7 +402,7 @@ func TestRedisClient_CleanCache_DeletesMatchingKeys(t *testing.T) {
 }
 
 func TestRedisClient_CleanCache_EmptyDB_ReturnsNil(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	cli := NewRedisClient(startMini(t))
 	defer cli.Close()
 	if err := cli.CleanCache(ctx, "prefix:"); err != nil {
@@ -454,7 +454,7 @@ func TestCleanCache_Internal_WithKeys(t *testing.T) {
 	s.Set("other", "v")
 
 	rds := goredis.NewClient(&goredis.Options{Addr: s.Addr()})
-	ctx := context.Background()
+	ctx := t.Context()
 
 	if err := cleanCache(ctx, "pfx:*", rds); err != nil {
 		t.Fatalf("cleanCache error = %v", err)
@@ -474,7 +474,7 @@ func TestCleanCache_Internal_ScanError(t *testing.T) {
 		Addr:        "127.0.0.1:16379",
 		DialTimeout: 200 * time.Millisecond,
 	})
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
 	defer cancel()
 
 	if err := cleanCache(ctx, "key:*", rds); err == nil {
@@ -491,7 +491,7 @@ func TestGetKeysCountInClusters_Internal_Error(t *testing.T) {
 		ReadTimeout:  200 * time.Millisecond,
 		WriteTimeout: 200 * time.Millisecond,
 	})
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
 	defer cancel()
 
 	_, err := getKeysCountInClusters(ctx, "key:*", rdsc)
@@ -518,7 +518,7 @@ func TestCleanCacheInClusters_WithMiniredis(t *testing.T) {
 		WriteTimeout: time.Second,
 	})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
 
 	// Result may be nil or non-nil depending on miniredis cluster support.
@@ -538,7 +538,7 @@ func TestGetKeysCountInClusters_WithMiniredis(t *testing.T) {
 		WriteTimeout: time.Second,
 	})
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
 
 	_, _ = getKeysCountInClusters(ctx, "key:*", rdsc)

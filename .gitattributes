@@ -1,0 +1,5 @@
+# Go source is LF everywhere (gofmt/go fix emit LF); keeps Windows checkouts from turning it into CRLF.
+*.go text eol=lf
+*.go.spin text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf

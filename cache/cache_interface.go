@@ -20,15 +20,15 @@ import "time"
 // All implementations must be safe for concurrent use.
 type ICache interface {
 	// Get retrieves the value for key. Returns the value and true if found, otherwise nil and false.
-	Get(key string) (interface{}, bool)
+	Get(key string) (any, bool)
 	// Set stores value under key with the given TTL. A non-positive expire means use the default TTL.
-	Set(key string, value interface{}, expire time.Duration) error
+	Set(key string, value any, expire time.Duration) error
 	// Update replaces the value of an existing key without altering its expiry.
-	Update(key string, value interface{}) error
+	Update(key string, value any) error
 	// Keys returns all keys currently present in the cache.
-	Keys() []interface{}
+	Keys() []any
 	// Values returns all values currently stored in the cache.
-	Values() []interface{}
+	Values() []any
 	// Delete removes the entry identified by key from the cache.
 	Delete(key string) error
 	// Size returns the number of entries currently held in the cache.

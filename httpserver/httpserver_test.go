@@ -119,7 +119,7 @@ func TestHTTPRunner_PlainHTTP_StartAndShutdown(t *testing.T) {
 	}
 
 	// Graceful shutdown.
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	if err := runner.Shutdown(ctx); err != nil {
 		t.Errorf("Shutdown() error = %v", err)
@@ -155,7 +155,7 @@ func TestHTTPRunner_Host_Loopback_StartAndShutdown(t *testing.T) {
 	addr := fmt.Sprintf("127.0.0.1:%s", port)
 	waitUntilReachable(t, addr)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	if err := runner.Shutdown(ctx); err != nil {
 		t.Errorf("Shutdown() error = %v", err)
@@ -216,7 +216,7 @@ func TestHTTPRunner_InvalidPort_ReturnsError(t *testing.T) {
 
 func TestHTTPRunner_ShutdownBeforeStart_IsNoOp(t *testing.T) {
 	runner := httpserver.NewHttpServer(httpserver.Config{Port: "8080"})
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
 	if err := runner.Shutdown(ctx); err != nil {
 		t.Errorf("Shutdown before Start should return nil, got %v", err)
@@ -261,7 +261,7 @@ func TestHTTPRunner_WriteTimeout_KillsSlowWrite(t *testing.T) {
 	errCh := make(chan error, 1)
 	go func() { errCh <- runner.Start(slowHandler(300 * time.Millisecond)) }()
 	defer func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		defer cancel()
 		runner.Shutdown(ctx) //nolint:errcheck
 	}()
@@ -298,7 +298,7 @@ func TestHTTPRunner_NoWriteTimeout_AllowsSlowWrite(t *testing.T) {
 	errCh := make(chan error, 1)
 	go func() { errCh <- runner.Start(slowHandler(300 * time.Millisecond)) }()
 	defer func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		defer cancel()
 		runner.Shutdown(ctx) //nolint:errcheck
 	}()

@@ -15,7 +15,6 @@
 package dbgorm_test
 
 import (
-	"context"
 	"testing"
 
 	dbgorm "github.com/phcp-tech/common-library-golang/dbgorm"
@@ -44,7 +43,7 @@ func openRawDB(t *testing.T) *gorm.DB {
 // -----------------------------------------------------------------------
 
 func TestExecRaw_UpdateReturnsRowsAffected(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openRawDB(t)
 	db.Create(&rawItem{Name: "nail", Category: "fastener"})
 	db.Create(&rawItem{Name: "bolt", Category: "fastener"})
@@ -61,7 +60,7 @@ func TestExecRaw_UpdateReturnsRowsAffected(t *testing.T) {
 }
 
 func TestExecRaw_ZeroRowsAffected(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openRawDB(t)
 
 	rows, err := dbgorm.ExecRaw(ctx, db,
@@ -79,7 +78,7 @@ func TestExecRaw_ZeroRowsAffected(t *testing.T) {
 // -----------------------------------------------------------------------
 
 func TestScanRaw_Scalar(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openRawDB(t)
 	db.Create(&rawItem{Name: "a", Category: "tools"})
 	db.Create(&rawItem{Name: "b", Category: "tools"})
@@ -96,7 +95,7 @@ func TestScanRaw_Scalar(t *testing.T) {
 }
 
 func TestScanRaw_SingleRow(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openRawDB(t)
 	db.Create(&rawItem{Name: "hammer", Category: "tools"})
 
@@ -111,7 +110,7 @@ func TestScanRaw_SingleRow(t *testing.T) {
 }
 
 func TestScanRaw_MultipleRows(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db := openRawDB(t)
 	db.Create(&rawItem{Name: "saw", Category: "tools"})
 	db.Create(&rawItem{Name: "drill", Category: "tools"})

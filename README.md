@@ -15,7 +15,7 @@ Common-library-golang is a collection of functional components used within the P
 
 ## Requirements
 
-- Go 1.25+
+- Go 1.27.1+
 
 ## Installation
 
@@ -504,8 +504,8 @@ _ = c.Update("counter", 2) // replaces the value, leaves the TTL untouched
 _ = c.Delete("session-token")
 
 c.Size()   // number of entries currently held (estimated)
-c.Keys()   // []interface{} snapshot of all keys
-c.Values() // []interface{} snapshot of all values
+c.Keys()   // []any snapshot of all keys
+c.Values() // []any snapshot of all values
 _ = c.Clear()
 ```
 

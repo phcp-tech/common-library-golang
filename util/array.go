@@ -16,26 +16,15 @@ package util
 
 import (
 	"errors"
-	"reflect"
+	"slices"
 	"strings"
 )
 
-// Contain reports whether obj is present in target. target may be a slice, array, or map.
-// It returns an error when obj is not found. Originally provided by zsbfree:
-// https://www.cnblogs.com/zsbfree/archive/2013/05/23/3094993.html
-func Contain(obj interface{}, target interface{}) (bool, error) {
-	targetValue := reflect.ValueOf(target)
-	switch reflect.TypeOf(target).Kind() {
-	case reflect.Slice, reflect.Array:
-		for i := 0; i < targetValue.Len(); i++ {
-			if targetValue.Index(i).Interface() == obj {
-				return true, nil
-			}
-		}
-	case reflect.Map:
-		if targetValue.MapIndex(reflect.ValueOf(obj)).IsValid() {
-			return true, nil
-		}
+// Contain reports whether obj is present in target.
+// It returns an error when obj is not found.
+func Contain[T comparable](obj T, target []T) (bool, error) {
+	if slices.Contains(target, obj) {
+		return true, nil
 	}
 
 	return false, errors.New("not in array")
@@ -45,7 +34,7 @@ func Contain(obj interface{}, target interface{}) (bool, error) {
 // It iterates over each entry in nonjwtapi and checks if it is a substring of path,
 // returning an error when no match is found.
 func URIContain(path string, nonjwtapi []string) (bool, error) {
-	for i := 0; i < len(nonjwtapi); i++ {
+	for i := range len(nonjwtapi) {
 		if strings.Contains(path, nonjwtapi[i]) {
 			return true, nil
 		}

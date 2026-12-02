@@ -39,7 +39,7 @@ func TestReport(t *testing.T) {
 			slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
 			t.Cleanup(func() { slog.SetDefault(old) })
 
-			resp := Report(context.Background(), tt.err, "request_id", "req-1")
+			resp := Report(t.Context(), tt.err, "request_id", "req-1")
 			var rec map[string]any
 			if err := json.Unmarshal(buf.Bytes(), &rec); err != nil {
 				t.Fatalf("log is not one JSON record: %q", buf.String())
@@ -58,7 +58,7 @@ func TestReport_Nil(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
 	t.Cleanup(func() { slog.SetDefault(old) })
 
-	if resp := Report(context.Background(), nil); resp != nil || buf.Len() != 0 {
+	if resp := Report(t.Context(), nil); resp != nil || buf.Len() != 0 {
 		t.Fatalf("Report(nil) = %+v, log %q", resp, buf.String())
 	}
 }

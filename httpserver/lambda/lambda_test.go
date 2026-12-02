@@ -44,14 +44,14 @@ func TestNewHttpServer_ReturnsNonNil(t *testing.T) {
 
 func TestShutdown_IsNoOp(t *testing.T) {
 	r := lambdarunner.NewHttpServer()
-	if err := r.Shutdown(context.Background()); err != nil {
+	if err := r.Shutdown(t.Context()); err != nil {
 		t.Errorf("Shutdown() = %v, want nil", err)
 	}
 }
 
 func TestShutdown_WithCancelledContext_IsNoOp(t *testing.T) {
 	r := lambdarunner.NewHttpServer()
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel() // already cancelled
 	if err := r.Shutdown(ctx); err != nil {
 		t.Errorf("Shutdown(cancelled ctx) = %v, want nil", err)

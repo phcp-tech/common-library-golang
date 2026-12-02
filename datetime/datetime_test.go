@@ -593,7 +593,7 @@ func TestGetNewYorkLocation(t *testing.T) {
 		Convey("Test the cached time zone does not change the result", func() {
 			// New York EST: 2024-01-01 15:10:10 UTC -> MT server time = UTC + 2h
 			t1, _ := time.Parse("2006-01-02 15:04:05", "2024-01-01 15:10:10")
-			for i := 0; i < 3; i++ {
+			for range 3 {
 				t2, err := UTCToMTServerTime(t1.Unix())
 				So(err, ShouldBeNil)
 				So(t2, ShouldEqual, t1.Unix()+3600*2)

@@ -15,6 +15,7 @@
 package token
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -25,7 +26,6 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/phcp-tech/common-library-golang/dto"
 	"github.com/phcp-tech/common-library-golang/env"
-	"github.com/pkg/errors"
 )
 
 // slog is used instead of the project log package so that this package has no
@@ -122,11 +122,11 @@ func ParseToken(tokenString string) (userInfo dto.LoginUser, err error) {
 	if !IsUsableSecret(accessSecret) {
 		return userInfo, errAccessSecretNotInitialized
 	}
-	tokenClaims, err := jwt.ParseWithClaims(tokenString, &UserClaims{}, func(token *jwt.Token) (interface{}, error) {
+	tokenClaims, err := jwt.ParseWithClaims(tokenString, &UserClaims{}, func(token *jwt.Token) (any, error) {
 		return []byte(accessSecret), nil
 	})
 	if err != nil {
-		return userInfo, errors.Wrap(err, "parse claims error")
+		return userInfo, fmt.Errorf("parse claims error: %w", err)
 	}
 
 	claims, ok := tokenClaims.Claims.(*UserClaims)
@@ -182,11 +182,11 @@ func ParseRefreshToken(tokenString string) (dto.LoginUser, error) {
 	if !IsUsableSecret(refreshSecret) {
 		return dto.LoginUser{}, errRefreshSecretNotInitialized
 	}
-	tokenClaims, err := jwt.ParseWithClaims(tokenString, &UserClaims{}, func(token *jwt.Token) (interface{}, error) {
+	tokenClaims, err := jwt.ParseWithClaims(tokenString, &UserClaims{}, func(token *jwt.Token) (any, error) {
 		return []byte(refreshSecret), nil
 	})
 	if err != nil {
-		return dto.LoginUser{}, errors.Wrap(err, "parse refresh token error")
+		return dto.LoginUser{}, fmt.Errorf("parse refresh token error: %w", err)
 	}
 
 	claims, ok := tokenClaims.Claims.(*UserClaims)

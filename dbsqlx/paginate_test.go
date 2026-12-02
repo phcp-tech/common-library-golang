@@ -15,7 +15,6 @@
 package dbsqlx_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/phcp-tech/common-library-golang/dbsqlx"
@@ -179,7 +178,7 @@ func TestSortSqlPageSql_ComposedForRawQuery(t *testing.T) {
 	query := "SELECT * FROM users" + dbsqlx.SortSql(&para) + dbsqlx.PageSql(&para)
 
 	var got []testUser
-	if err := db.SelectContext(context.Background(), &got, query); err != nil {
+	if err := db.SelectContext(t.Context(), &got, query); err != nil {
 		t.Fatalf("composed query error = %v", err)
 	}
 	if len(got) != 2 || got[0].Name != "alice" || got[1].Name != "bob" {
